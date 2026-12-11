@@ -243,6 +243,80 @@ Failed to trigger Switchover Simulation. Please check Metrocluster Tiebreaker lo
 ----
 
 
+. Visualizza i dettagli del certificato SSL:
++
+`security ssl show -vserver <vserver_name>`
+
++
+.Esempio
+[%collapsible]
+=====
+[listing]
+----
+Cluster_A::> security ssl show -vserver Cluster_A
+
+                                         Vserver: Cluster_A
+
+                   Server Certificate Issuing CA: Cluster_A
+
+                Server Certificate Serial Number: 174AB0DEC789FFE1
+
+                  Server Certificate Common Name: Cluster_A
+
+               SSL Server Authentication Enabled: true
+
+               SSL Client Authentication Enabled: true
+
+----
+=====
+. Verifica il certificato identificato al passaggio 2 utilizzando il seguente comando:
++
+`security certificate show -vserver <vserver_name>  -common-name <common_name>  -ca <ca>  -serial <serial> -type server -instance`
+
++
+[listing]
+----
+Cluster_A::> security certificate show -vserver Cluster_A  -common-name Cluster_A  -ca Cluster_A  -serial 174AB0DEC789FFE1 -type server -instance
+----
++
+Copia l'intero blocco del certificato PEM dall'output, incluse le righe `-----BEGIN CERTIFICATE-----` e `-----END CERTIFICATE-----`, in un file sull'host Tiebreaker per l'importazione successiva:
+
+. Esegui il seguente comando sull'host e verifica che corrisponda al certificato che hai trovato:
++
+.Esempio
+[%collapsible]
+=====
+[listing]
+----
+# openssl s_client -showcerts -connect <cluster_ip>:443
+
+[root@mcctb ~]# openssl s_client -showcerts -connect 192.0.2.79:443
+
+CONNECTED(00000003)
+
+depth=0 CN = sti211-vsim-sr011e1f_siteA, C = US
+
+verify error:num=18:self signed certificate
+
+verify return:1
+
+depth=0 CN = sti211-vsim-sr011e1f_siteA, C = US
+
+verify return:1
+
+---
+
+Certificate chain
+
+ 0 s:/CN=sti211-vsim-sr011e1f_siteA/C=US
+
+   i:/CN=sti211-vsim-sr011e1f_siteA/C=US
+
+-----BEGIN CERTIFICATE-----
+...
+...
+----
+=====
 . Eseguire il seguente comando per ogni certificato che si desidera importare (server SSL, intermedio o root).
 +
 `/opt/netapp/java/bin/keytool -import -trustcacerts -file <certificate_file_name> -keystore "/opt/netapp/java/lib/security/cacerts" -alias <certificate>`

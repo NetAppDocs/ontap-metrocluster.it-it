@@ -2948,6 +2948,10 @@ I protocolli di autenticazione e privacy sugli switch e sul sistema ONTAP devono
 
 
 
+* Una configurazione FC di MetroCluster prevede sempre quattro switch, due per ciascun sito. Devi configurare SNMPv3 su tutti e quattro gli switch in entrambi i siti.
+* La configurazione per l'utente SNMPv3 in ONTAP non viene replicata tra i cluster. Completa i passaggi ONTAP (passaggi da 1 a 4) su entrambi i cluster MetroCluster, creando un utente per ciascuno dei quattro switch in ciascun cluster.
+* Se la modalità FIPS è abilitata, non puoi usare `none` come protocollo di autenticazione o di privacy per gli utenti SNMP. L' `none`opzione non compare nei prompt del protocollo né nell'output del comando.
+* ONTAP non utilizza l'EngineID per il monitoraggio dello stato di salute dello switch.
 
 
 [CAUTION]
@@ -2970,7 +2974,7 @@ Controller_A_1::> security login create -user-or-group-name snmpv3user -applicat
 . Rispondere alle seguenti richieste in base alle esigenze della propria sede:
 +
 
-NOTE: Per EngineID, premere *INVIO* per assegnare il valore predefinito.
+NOTE: ONTAP non utilizza EngineID. Per EngineID, premi *INVIO* per assegnare il valore predefinito.
 
 +
 L'output seguente è fornito solo a scopo esemplificativo; devi scegliere le impostazioni supportate nel tuo ambiente.
@@ -3030,11 +3034,18 @@ node_A_1 SVM 4 snmpv3user     snmp        usm                   10.10.10.13
 
 4 entries were displayed.
 ----
-. Configurare SNMPv3 sugli switch dal prompt dello switch:
+. Configura SNMPv3 su ciascuno dei quattro switch dal prompt dello switch:
 +
 [role="tabbed-block"]
 ====
-.Switch Brocade (FOS 9.x)
+.switch Brocade (FOS 9.2 e versioni successive)
+--
+`snmpconfig --add snmpv3 -index <index> -user <user_name> -groupname <rw/ro> -auth_proto <auth_protocol> -priv_proto <priv_protocol>`
+
+A partire da FOS 9.2, non specifichi più le password di autenticazione e di privacy nel comando. Lo switch ti chiede di inserirle.
+
+--
+.Switch Brocade (FOS 9.0 e 9.1)
 --
 `snmpconfig --add snmpv3 -index <index> -user <user_name> -groupname <rw/ro> -auth_proto <auth_protocol> -auth_passwd <auth_password> -priv_proto <priv_protocol> -priv_passwd <priv_password>`
 
@@ -3151,7 +3162,8 @@ controller_A_1::> storage switch add -address 10.10.10.10
 `storage switch show`
 
 +
-Potrebbero essere necessari fino a 15 minuti per riflettere tutti i dati a causa dell'intervallo di polling di 15 minuti.
+
+NOTE: Potrebbero volerci fino a 15 minuti prima che tutti i dati vengano visualizzati, a causa dell'intervallo di polling di 15 minuti. Fino al completamento del primo polling, è normale che lo stato dello switch venga visualizzato `unknown`. Per aggiornare manualmente le informazioni dello switch invece di attendere il polling successivo, accedi alla modalità con privilegi avanzati ed esegui `storage switch refresh`. Se utilizzi ONTAP 9.8 o versioni successive, esegui invece `system switch fibre-channel refresh`.
 
 +
 L'esempio seguente mostra il comando fornito per verificare che gli switch FC MetroCluster siano configurati:
